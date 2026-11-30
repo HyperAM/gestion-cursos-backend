@@ -66,3 +66,10 @@ El servicio inicia con tres cursos y mantiene los cambios en memoria durante la 
 ## Repositorio relacionado
 
 Frontend Angular: https://github.com/HyperAM/gestion-cursos-frontend
+
+
+## Validación con Postman
+
+La colección Postman está en `postman/GestionCursos.postman_collection.json`. El flujo de GitHub Actions **Postman API Integration** inicia temporalmente la API, ejecuta la colección con Newman y publica el registro derivado de esa ejecución en [docs/RESULTADOS_POSTMAN.md](docs/RESULTADOS_POSTMAN.md).
+
+La ejecución también conserva un artefacto con el reporte JSON de Newman y el registro de inicio de la API en la sección Actions del repositorio.
