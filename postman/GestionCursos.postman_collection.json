@@ -30,9 +30,9 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('Status 200', () => pm.response.to.have.status(200));",
-              "const data = pm.response.json();",
-              "pm.test('La respuesta es una lista', () => pm.expect(data).to.be.an('array'));",
-              "pm.test('Existen al menos tres cursos iniciales', () => pm.expect(data.length).to.be.at.least(3));"
+              "const coursesList = pm.response.json();",
+              "pm.test('La respuesta es una lista', () => pm.expect(coursesList).to.be.an('array'));",
+              "pm.test('Existen al menos tres cursos iniciales', () => pm.expect(coursesList.length).to.be.at.least(3));"
             ]
           }
         }
