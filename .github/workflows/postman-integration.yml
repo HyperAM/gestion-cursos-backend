@@ -83,6 +83,7 @@ jobs:
           git add docs/RESULTADOS_POSTMAN.md
           if ! git diff --cached --quiet; then
             git commit -m "Publicar resultados de ejecución Postman [skip ci]"
+            git pull --rebase origin main
             git push
           fi
 
