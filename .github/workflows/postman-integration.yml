@@ -1,0 +1,104 @@
+name: Postman API Integration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "GestionCursos.Api/**"
+      - "postman/GestionCursos.postman_collection.json"
+      - "scripts/**"
+      - ".github/workflows/postman-integration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  postman:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Restaurar dependencias
+        run: dotnet restore GestionCursos.Api/GestionCursos.Api.csproj
+
+      - name: Compilar API
+        run: dotnet build GestionCursos.Api/GestionCursos.Api.csproj --configuration Release --no-restore
+
+      - name: Iniciar API para las pruebas
+        run: |
+          ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://127.0.0.1:5000 dotnet run --no-build --no-restore --project GestionCursos.Api/GestionCursos.Api.csproj --configuration Release > /tmp/gestion-cursos-api.log 2>&1 &
+          echo $! > /tmp/gestion-cursos-api.pid
+
+      - name: Esperar disponibilidad de la API
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5000/api/cursos > /tmp/cursos-iniciales.json; then
+              echo "API disponible."
+              cat /tmp/cursos-iniciales.json
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "La API no respondió dentro del tiempo esperado."
+          cat /tmp/gestion-cursos-api.log
+          exit 1
+
+      - name: Ejecutar colección Postman con Newman
+        run: |
+          npx --yes newman@6 run postman/GestionCursos.postman_collection.json \
+            --env-var baseUrl=http://127.0.0.1:5000 \
+            --reporters cli,json \
+            --reporter-json-export /tmp/newman-report.json
+
+      - name: Generar informe con los resultados reales
+        if: always()
+        run: |
+          if [ -f /tmp/newman-report.json ]; then
+            node scripts/create-postman-report.mjs /tmp/newman-report.json docs/RESULTADOS_POSTMAN.md
+          else
+            {
+              echo "# Resultados de validación de la API"
+              echo
+              echo "La ejecución no generó un reporte Newman. Revisar los registros de GitHub Actions."
+            } > docs/RESULTADOS_POSTMAN.md
+          fi
+
+      - name: Publicar resultados en el repositorio
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/RESULTADOS_POSTMAN.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Publicar resultados de ejecución Postman [skip ci]"
+            git push
+          fi
+
+      - name: Adjuntar registro Newman
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-postman
+          path: |
+            /tmp/newman-report.json
+            /tmp/gestion-cursos-api.log
+          if-no-files-found: ignore
+
+      - name: Detener API
+        if: always()
+        run: |
+          if [ -f /tmp/gestion-cursos-api.pid ]; then
+            kill "$(cat /tmp/gestion-cursos-api.pid)" || true
+          fi
