@@ -62,3 +62,7 @@ La entidad contiene las propiedades `Id`, `Nombre`, `Docente` y `Activo`. Las va
 ## Datos y alcance
 
 El servicio inicia con tres cursos y mantiene los cambios en memoria durante la ejecución del proceso. Los registros se reinician al detener la API. En esta fase no se utiliza SQL Server, Entity Framework Core, autenticación ni conexión HTTP desde Angular.
+
+## Repositorio relacionado
+
+Frontend Angular: https://github.com/HyperAM/gestion-cursos-frontend
